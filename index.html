@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-901 練習問題アプリ | Azure AI Fundamentals</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0067b8">
+<link rel="icon" href="icon.svg">
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1a2333; --sub:#5b6577;
+    --accent:#0067b8; --accent2:#004e8c; --ok:#107c10; --ng:#d13438;
+    --okbg:#e6f4e6; --ngbg:#fbe9ea; --line:#e1e6ef;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Segoe UI","Hiragino Sans","Meiryo",sans-serif; background:var(--bg); color:var(--ink); line-height:1.7;}
+  .wrap{max-width:760px; margin:0 auto; padding:24px 16px 64px;}
+  header{background:linear-gradient(120deg,#0067b8,#3b2e8c); color:#fff; padding:20px 16px; text-align:center;}
+  header h1{font-size:1.3rem;}
+  header p{font-size:.85rem; opacity:.85;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; margin-top:20px; box-shadow:0 1px 4px rgba(20,40,80,.06);}
+  h2{font-size:1.1rem; margin-bottom:12px;}
+  .btn{display:inline-block; border:none; border-radius:8px; padding:12px 20px; font-size:1rem; cursor:pointer; background:var(--accent); color:#fff; transition:.15s;}
+  .btn:hover{background:var(--accent2);}
+  .btn.ghost{background:#fff; color:var(--accent); border:1.5px solid var(--accent);}
+  .btn.ghost:hover{background:#eef6fc;}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+  .modegrid{display:grid; gap:12px; margin-top:8px;}
+  .modegrid button{text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:10px; padding:14px 16px; cursor:pointer; font-size:.95rem;}
+  .modegrid button:hover{border-color:var(--accent); background:#f2f8fd;}
+  .modegrid .t{font-weight:700; color:var(--accent2);}
+  .modegrid .d{font-size:.82rem; color:var(--sub);}
+  .meta{display:flex; justify-content:space-between; align-items:center; font-size:.85rem; color:var(--sub); margin-bottom:10px; flex-wrap:wrap; gap:6px;}
+  .tag{background:#e8eef9; color:#33508c; border-radius:99px; padding:2px 12px; font-size:.78rem;}
+  .timer{font-variant-numeric:tabular-nums; font-weight:700;}
+  .timer.low{color:var(--ng);}
+  .qtext{font-size:1.02rem; font-weight:600; margin-bottom:16px; white-space:pre-wrap;}
+  pre.code{background:#0f172a; color:#dbe7ff; border-radius:8px; padding:14px; font-size:.82rem; overflow-x:auto; margin:0 0 16px; font-family:Consolas,Menlo,monospace; line-height:1.5;}
+  .choices{display:grid; gap:10px;}
+  .choice{border:1.5px solid var(--line); border-radius:10px; padding:12px 14px; cursor:pointer; background:#fff; text-align:left; font-size:.95rem; display:flex; gap:10px;}
+  .choice:hover{border-color:var(--accent);}
+  .choice.sel{border-color:var(--accent); background:#eef6fc;}
+  .choice.ok{border-color:var(--ok); background:var(--okbg);}
+  .choice.ng{border-color:var(--ng); background:var(--ngbg);}
+  .choice .mark{font-weight:700; color:var(--sub); flex:none;}
+  .exp{margin-top:16px; border-radius:10px; padding:14px 16px; font-size:.9rem; display:none;}
+  .exp.ok{background:var(--okbg); border:1px solid #bfe3bf; display:block;}
+  .exp.ng{background:var(--ngbg); border:1px solid #f3c1c3; display:block;}
+  .exp b{display:block; margin-bottom:4px;}
+  .nav{display:flex; justify-content:space-between; margin-top:20px; gap:10px;}
+  .bar{height:8px; background:#e3e8f2; border-radius:99px; overflow:hidden; margin-bottom:16px;}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,#0067b8,#7a5fd0); border-radius:99px; transition:.25s;}
+  .score{text-align:center;}
+  .score .big{font-size:3rem; font-weight:800;}
+  .score .pass{color:var(--ok);} .score .fail{color:var(--ng);}
+  .catlist{margin-top:16px; font-size:.88rem;}
+  .catlist div{display:flex; justify-content:space-between; padding:7px 4px; border-bottom:1px dashed var(--line);}
+  .revq{border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:12px; font-size:.88rem;}
+  .revq .qq{font-weight:600;}
+  .revq .ra{color:var(--ok); font-weight:600;}
+  .revq .wa{color:var(--ng);}
+  .revq .ee{color:var(--sub); margin-top:6px;}
+  .note{font-size:.78rem; color:var(--sub); margin-top:16px; text-align:center;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI-901 練習問題アプリ</h1>
+  <p>Microsoft Azure AI Fundamentals(2026年4月版 出題範囲対応)</p>
+</header>
+<div class="wrap">
+
+  <!-- ホーム -->
+  <div id="home" class="card">
+    <h2>モードを選択</h2>
+    <div class="modegrid">
+      <button onclick="startExam()">
+        <div class="t">📝 模擬試験モード</div>
+        <div class="d">ランダム40問・45分タイマー・最後に採点(本番形式)</div>
+      </button>
+      <button onclick="startPractice('all')">
+        <div class="t">📚 練習モード(全問)</div>
+        <div class="d">全問題を1問ずつ解答 → すぐに解説を表示</div>
+      </button>
+      <button onclick="showCats()">
+        <div class="t">🎯 分野別練習</div>
+        <div class="d">苦手分野を選んで集中練習</div>
+      </button>
+    </div>
+    <div id="catpick" class="modegrid hidden" style="margin-top:16px;"></div>
+    <p class="note">※ 本アプリは公式学習ガイドの出題範囲に基づくオリジナル練習問題です(実際の試験問題ではありません)。合格目安:正答率70%以上(本番は1000点中700点)。</p>
+  </div>
+
+  <!-- 問題画面 -->
+  <div id="quiz" class="card hidden">
+    <div class="meta">
+      <span id="qnum"></span>
+      <span class="tag" id="qcat"></span>
+      <span class="timer hidden" id="timer"></span>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="qtext" id="qtext"></div>
+    <pre class="code hidden" id="qcode"></pre>
+    <div class="choices" id="choices"></div>
+    <div class="exp" id="exp"></div>
+    <div class="nav">
+      <button class="btn ghost" onclick="quitQuiz()">中断</button>
+      <div>
+        <button class="btn ghost hidden" id="checkBtn" onclick="checkAnswer()">解答する</button>
+        <button class="btn" id="nextBtn" onclick="nextQ()" disabled>次へ ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result" class="card hidden">
+    <div class="score">
+      <h2>結果</h2>
+      <div class="big" id="scorePct"></div>
+      <div id="scoreMsg" style="font-weight:700; font-size:1.1rem;"></div>
+      <div id="scoreDetail" style="color:var(--sub); font-size:.9rem; margin-top:4px;"></div>
+    </div>
+    <div class="catlist" id="catScores"></div>
+    <div style="text-align:center; margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn" onclick="goHome()">ホームへ</button>
+      <button class="btn ghost" id="reviewBtn" onclick="toggleReview()">間違えた問題を確認</button>
+    </div>
+    <div id="review" class="hidden"></div>
+  </div>
+
+</div>
+
+<script>
+const CATS = {
+  rai:    "責任あるAIの原則",
+  model:  "AIモデルの構成",
+  work:   "AIワークロード",
+  genai:  "生成AIアプリとエージェント (Foundry)",
+  speech: "テキストと音声 (Foundry)",
+  vision: "ビジョンと画像生成 (Foundry)",
+  extract:"情報抽出 (Content Understanding)"
+};
+
+/* 問題データ: {c:カテゴリ, q:問題文, code:コード(任意), ch:選択肢, a:正解index, e:解説} */
+const QUESTIONS = [
+/* ===== 責任あるAIの原則 ===== */
+{c:"rai",q:"銀行が融資審査にAIモデルを導入したところ、特定の性別の申請者に対して不利な判定をする傾向が見つかりました。この問題に最も関連する「責任あるAI」の原則はどれですか?",
+ch:["公平性 (Fairness)","透明性 (Transparency)","プライバシーとセキュリティ","説明責任 (Accountability)"],a:0,
+e:"性別・人種・年齢などの属性によってバイアスのある結果を出さないようにするのは「公平性」の原則です。トレーニングデータの偏りがバイアスの主な原因になります。"},
+{c:"rai",q:"自動運転車のAIシステムは、想定外の状況でも安全に動作し、異常時には適切に対処できる必要があります。これに該当する責任あるAIの原則はどれですか?",
+ch:["包括性 (Inclusiveness)","信頼性と安全性 (Reliability and Safety)","公平性 (Fairness)","透明性 (Transparency)"],a:1,
+e:"AIシステムが一貫して期待どおりに動作し、リスクや危害を最小化することは「信頼性と安全性」の原則です。リリース前の厳格なテストと運用中の監視が求められます。"},
+{c:"rai",q:"AIシステムのトレーニングに使用する個人データを適切に保護し、不正アクセスを防ぐことに関連する原則はどれですか?",
+ch:["説明責任","公平性","プライバシーとセキュリティ","包括性"],a:2,
+e:"トレーニングデータや推論時のデータに含まれる個人情報の保護、データへのアクセス制御は「プライバシーとセキュリティ」の原則です。"},
+{c:"rai",q:"視覚障がいのあるユーザーを含め、あらゆる能力・背景の人々がAIシステムの恩恵を受けられるように設計することは、どの原則に該当しますか?",
+ch:["透明性","信頼性と安全性","公平性","包括性 (Inclusiveness)"],a:3,
+e:"「包括性」は、身体的能力・性別・性的指向・民族などにかかわらず、すべての人がAIの恩恵を受けられるべきという原則です。アクセシビリティへの配慮が代表例です。"},
+{c:"rai",q:"AIを利用したサービスで、ユーザーに「AIがどのように判断しているか」「システムの制限事項は何か」を理解できるように情報を開示すべき、という原則はどれですか?",
+ch:["透明性 (Transparency)","説明責任","プライバシーとセキュリティ","信頼性と安全性"],a:0,
+e:"「透明性」は、AIシステムの目的・動作のしくみ・制限事項をユーザーが理解できるようにする原則です。ユーザーがAIとやり取りしていることを知らせることも含まれます。"},
+{c:"rai",q:"AIシステムの設計者・開発者は、システムが倫理的・法的な基準の枠組みの中で動作するように、人間が責任を負うべきである。この考え方に該当する原則はどれですか?",
+ch:["公平性","説明責任 (Accountability)","包括性","透明性"],a:1,
+e:"「説明責任」は、AIシステムに関わる人々がその結果に責任を持ち、ガバナンスと組織的な基準の枠組みの中で運用する原則です。"},
+{c:"rai",q:"生成AIチャットボットが有害なコンテンツや誤情報を出力しないように、コンテンツフィルターを構成しリリース前に徹底的にテストしました。この対応が主に支える原則はどれですか?",
+ch:["包括性","プライバシーとセキュリティ","信頼性と安全性","説明責任"],a:2,
+e:"有害な出力の防止やエラーへの適切な対処は「信頼性と安全性」に該当します。Azure AI Content Safetyなどのコンテンツフィルターはこの原則を支える代表的な機能です。"},
+{c:"rai",q:"採用選考AIの判定結果について「なぜこの候補者が不合格になったのか」を人事担当者が説明できるようにモデルの判断根拠を提示する機能を追加しました。最も関連が深い原則はどれですか?",
+ch:["透明性 (Transparency)","包括性","信頼性と安全性","プライバシーとセキュリティ"],a:0,
+e:"判断の根拠や理由を理解・説明できるようにすること(説明可能性)は「透明性」の原則の中核です。"},
+
+/* ===== AIモデルの構成 ===== */
+{c:"model",q:"GPT-4oのような生成AI言語モデルがテキストを生成する基本的なしくみとして、最も適切な説明はどれですか?",
+ch:["入力文をデータベース内の定型文と照合し、最も近い回答を返す","入力されたトークン列に続く、次に来る確率が最も高いトークンを繰り返し予測する","あらかじめ人間が書いたルール(if-then)に従って文章を組み立てる","入力文をそのまま翻訳エンジンに渡して言い換える"],a:1,
+e:"生成AI言語モデルは、大量のテキストで学習したTransformerベースのモデルで、文脈(トークン列)から次のトークンの出現確率を予測することを繰り返して文章を生成します。"},
+{c:"model",q:"言語モデルがテキストを処理する際の最小単位で、単語や単語の一部に対応するものを何と呼びますか?",
+ch:["エンベディング","パラメーター","トークン","プロンプト"],a:2,
+e:"テキストは「トークン」という単位に分割されてモデルに入力されます。日本語では1文字〜数文字が1トークンになることが多く、APIの課金やmax_tokensの制限もトークン数が基準です。"},
+{c:"model",q:"生成AIモデルの構成パラメーター「temperature」を高く設定した場合の効果はどれですか?",
+ch:["応答が決定的になり、毎回ほぼ同じ回答が返る","出力されるトークンの最大数が増える","応答のランダム性・創造性が高くなる","応答の生成速度が速くなる"],a:2,
+e:"temperatureは出力のランダム性を制御します。高くすると多様で創造的な応答に、低く(0に近く)すると一貫性のある決定的な応答になります。事実重視のタスクでは低め、創作では高めが適しています。"},
+{c:"model",q:"チャットアプリで、モデルの応答が長すぎてコストがかさんでいます。応答の長さを直接制限する構成パラメーターはどれですか?",
+ch:["top_p","max_tokens(最大トークン数)","temperature","frequency_penalty"],a:1,
+e:"max_tokensは生成される応答の最大トークン数を制限するパラメーターです。top_pとtemperatureはランダム性、frequency_penaltyは繰り返しの抑制に関係します。"},
+{c:"model",q:"テキストだけでなく、画像や音声の入力も処理できる生成AIモデルを指す用語はどれですか?",
+ch:["マルチモーダルモデル","エンベディングモデル","小規模言語モデル (SLM)","回帰モデル"],a:0,
+e:"テキスト・画像・音声など複数の種類(モダリティ)の入力を扱えるモデルを「マルチモーダルモデル」と呼びます。GPT-4oやPhi-4-multimodalが代表例です。"},
+{c:"model",q:"コストを抑えつつエッジデバイス上でも動作する軽量なAIモデルが必要です。Microsoft Foundryのモデルカタログから選ぶ場合、最も適切な選択肢はどれですか?",
+ch:["最大規模のフロンティアモデル(GPT-4など)","Phiシリーズなどの小規模言語モデル (SLM)","画像生成専用モデル(DALL-Eなど)","エンベディングモデル"],a:1,
+e:"Phiなどの小規模言語モデル(SLM)は、パラメーター数が少なく低コスト・低レイテンシで、エッジ環境でも動作可能です。タスクの要件に応じてモデルの能力・コスト・速度のバランスで選定します。"},
+{c:"model",q:"Microsoft Foundryでモデルをデプロイする際、専用のインフラを管理せず、使用したトークン量に応じた従量課金で利用できるデプロイ方式はどれですか?",
+ch:["マネージドコンピューティング(専用VM)へのデプロイ","オンプレミスサーバーへのデプロイ","標準(サーバーレスAPI)デプロイ","コンテナーへの手動デプロイ"],a:2,
+e:"標準(サーバーレスAPI)デプロイでは、インフラ管理が不要でトークン単位の従量課金になります。マネージドコンピューティングは専用のホスティングインフラ(VM)をプロビジョニングする方式で、オープンモデルの細かい制御が必要な場合に使います。"},
+{c:"model",q:"Microsoft Foundryのモデルカタログで、ユースケースに合うモデルを選定する方法として適切でないものはどれですか?",
+ch:["ベンチマーク指標でモデルの性能を比較する","タスクの種類(チャット、エンベディング、ビジョンなど)でフィルターする","モデル名のアルファベット順で先頭のモデルを選ぶ","プレイグラウンドで実際にプロンプトを試して応答品質を確認する"],a:2,
+e:"モデル選定は、タスク適合性・ベンチマーク・コスト・レイテンシ・プレイグラウンドでの実試行などに基づいて行います。名前順で選ぶのは適切な方法ではありません。"},
+
+/* ===== AIワークロード ===== */
+{c:"work",q:"ユーザーの指示に基づき、自律的に複数のステップを計画・実行して目標を達成するAI(例: 経費精算を自動処理するAI)は、どのワークロードに分類されますか?",
+ch:["テキスト分析","エージェント型AI (Agentic AI)","音声認識","コンピュータービジョン"],a:1,
+e:"エージェント型AIは、生成AIモデルを「頭脳」として、ツールの呼び出しや複数ステップのタスクを自律的に計画・実行するワークロードです。単に応答を生成するだけの生成AIチャットと区別されます。"},
+{c:"work",q:"大量の顧客レビューから「製品に対する感情が肯定的か否定的か」を自動判定したい場合に使用するテキスト分析手法はどれですか?",
+ch:["キーフレーズ抽出","エンティティ検出","センチメント分析(感情分析)","要約"],a:2,
+e:"センチメント分析は、テキストの感情(肯定的・否定的・中立)をスコア付けする手法です。レビュー分析やSNSモニタリングが典型的なユースケースです。"},
+{c:"work",q:"ニュース記事から「人名」「地名」「組織名」「日付」などを自動的に識別して抽出するテキスト分析手法はどれですか?",
+ch:["エンティティ検出(固有表現認識/NER)","センチメント分析","言語検出","テキスト要約"],a:0,
+e:"エンティティ検出(NER: Named Entity Recognition)は、テキスト内の人名・場所・組織・日時・数量などのエンティティを識別・分類する手法です。"},
+{c:"work",q:"長い会議の議事録から、要点だけを短い文章にまとめたい場合に適したテキスト分析機能はどれですか?",
+ch:["キーフレーズ抽出","要約 (Summarization)","エンティティリンク","PII検出"],a:1,
+e:"要約は長文から重要な内容を短くまとめる機能です。キーフレーズ抽出は重要な「単語・フレーズのリスト」を取り出す機能であり、自然な文章にまとめる要約とは異なります。"},
+{c:"work",q:"コールセンターで、顧客との通話音声を自動的にテキスト化して記録したい。使用すべき機能はどれですか?",
+ch:["音声合成 (Text to Speech)","音声認識 (Speech to Text)","音声翻訳","話者認識"],a:1,
+e:"音声をテキストに変換するのは音声認識(Speech to Text)です。逆にテキストから自然な音声を生成するのが音声合成(Text to Speech)です。"},
+{c:"work",q:"視覚障がいのあるユーザー向けに、Webサイトの記事を自然な音声で読み上げる機能を実装したい。使用すべき機能はどれですか?",
+ch:["音声認識 (Speech to Text)","リアルタイム翻訳","音声合成 (Text to Speech)","キーワード認識"],a:2,
+e:"テキストから人間らしい音声を生成するのは音声合成(TTS)です。Azure SpeechのニューラルTTSでは、多言語・多話者の自然な音声を生成できます。"},
+{c:"work",q:"写真に写っている物体を検出し、それぞれの位置を境界ボックス(バウンディングボックス)付きで特定するコンピュータービジョンのタスクはどれですか?",
+ch:["画像分類","物体検出 (Object Detection)","光学文字認識 (OCR)","画像生成"],a:1,
+e:"物体検出は、画像内の複数の物体を識別し、それぞれの位置を境界ボックスで返すタスクです。画像分類は画像全体に1つ(または複数)のラベルを付けるだけで、位置情報は返しません。"},
+{c:"work",q:"スキャンした請求書PDFから、請求金額・支払期日・取引先名などのフィールドを自動的に抽出するワークロードはどれですか?",
+ch:["情報抽出 (Information Extraction)","画像生成","センチメント分析","音声合成"],a:0,
+e:"ドキュメント・フォーム・画像・音声・ビデオから構造化された情報を取り出すのは「情報抽出」ワークロードです。AzureではContent Understanding(Foundry Tools)がこれを担います。"},
+{c:"work",q:"テキストの指示(プロンプト)から新しいイラストや写真風の画像を作り出すAIワークロードはどれですか?",
+ch:["物体検出","光学文字認識 (OCR)","画像分類","画像生成 (Image Generation)"],a:3,
+e:"画像生成は、テキストプロンプトから新しい画像を作り出す生成AIワークロードです。DALL-E 3やGPT-image-1などのモデルが使われます。既存画像の解析(検出・分類・OCR)とは逆方向のタスクです。"},
+
+/* ===== 生成AIアプリとエージェント (Foundry) ===== */
+{c:"genai",q:"チャットアプリで「あなたは丁寧な口調で回答する旅行アシスタントです。旅行以外の質問には答えないでください」という指示を設定したい。この指示を入れるべき場所はどれですか?",
+ch:["ユーザープロンプト","システムプロンプト","temperatureパラメーター","max_tokensパラメーター"],a:1,
+e:"システムプロンプトは、モデルの役割・口調・制約などの全体的な振る舞いを定義します。ユーザープロンプトは個々の質問や指示です。"},
+{c:"genai",q:"生成AIから期待どおりの出力を得るためのプロンプト作成のベストプラクティスとして、適切でないものはどれですか?",
+ch:["具体的で明確な指示を書く","期待する出力形式の例(few-shot)を示す","できるだけ曖昧で短い指示にして、モデルの自由な解釈に任せる","背景情報やコンテキストを提供する"],a:2,
+e:"曖昧な指示は期待と異なる出力につながります。明確・具体的な指示、出力例の提示、コンテキストの提供、出力形式の指定がプロンプトエンジニアリングの基本です。"},
+{c:"genai",q:"次のPythonコードで、messagesリスト内の役割(role)の説明として正しいものはどれですか?",
+code:`response = chat_client.chat.completions.create(
+    model=model_deployment,
+    messages=[
+        {"role": "system", "content": "あなたはAI試験の学習アシスタントです。"},
+        {"role": "user", "content": "機械学習とは何ですか?"}
+    ]
+)`,
+ch:["systemはユーザーの質問、userはモデルの応答を表す","systemはモデルの振る舞いの定義、userはユーザーからの入力を表す","両方ともモデルが生成した応答の履歴を表す","systemはAzureの管理者権限、userは一般権限を表す"],a:1,
+e:"role:'system'はモデル全体の振る舞いを定義するシステムプロンプト、role:'user'はユーザーの入力です。モデルの応答はrole:'assistant'として履歴に追加されます。"},
+{c:"genai",q:"Microsoft Foundryポータルでデプロイ済みのモデルに対して、コードを書かずにプロンプトを試し、応答を確認できる機能はどれですか?",
+ch:["チャットプレイグラウンド","Azure CLI","コンテンツフィルター","モデルベンチマーク"],a:0,
+e:"Foundryポータルのチャットプレイグラウンドでは、デプロイしたモデルに対してシステムプロンプトやパラメーターを変えながら対話をテストできます。"},
+{c:"genai",q:"Foundry SDKを使ってPythonからFoundryプロジェクトに接続する次のコードの空欄に入る適切なものはどれですか?",
+code:`from azure.ai.projects import AIProjectClient
+from azure.identity import DefaultAzureCredential
+
+project_client = AIProjectClient(
+    endpoint="https://....services.ai.azure.com/api/projects/myproj",
+    credential=______
+)`,
+ch:["\"my-password\"","DefaultAzureCredential()","\"api-key-12345\"","None"],a:1,
+e:"Foundry SDKではMicrosoft Entra ID認証を使うのが推奨で、DefaultAzureCredential()を渡します。これにより環境に応じた認証情報(Azure CLIログインなど)が自動的に使用されます。"},
+{c:"genai",q:"チャットアプリで複数ターンの会話を成立させる(前の発言を踏まえた応答を得る)ために、クライアントアプリが行うべきことはどれですか?",
+ch:["temperatureを0に設定する","これまでの会話履歴(user/assistantのメッセージ)をmessagesに含めて毎回送信する","モデルを再デプロイする","システムプロンプトを毎ターン変更する"],a:1,
+e:"言語モデル自体は状態を保持しません(ステートレス)。会話の文脈を維持するには、アプリ側で過去のやり取りをmessagesリストに蓄積して毎回送信します。エージェントの場合はスレッドが履歴を自動管理します。"},
+{c:"genai",q:"単なるチャットボットと比べて、AIエージェントを特徴づける要素として最も適切なものはどれですか?",
+ch:["応答速度が必ず速い","ツール(関数・コードインタープリターなど)を使い、複数ステップのタスクを自律的に実行できる","GPUを使用しない","トレーニングデータが不要"],a:1,
+e:"エージェントは、生成AIモデルに加えて「指示(instructions)」と「ツール」を持ち、タスクを計画してツールを呼び出しながら自律的に実行できる点が特徴です。"},
+{c:"genai",q:"Microsoft Foundryポータルでエージェントを作成する際に構成する基本要素の組み合わせとして正しいものはどれですか?",
+ch:["仮想ネットワーク、ロードバランサー、DNS","使用するモデル、指示(instructions)、ツール(ナレッジ/アクション)","ストレージアカウントの冗長性オプション","CPUコア数とメモリサイズ"],a:1,
+e:"エージェントの基本構成は「モデル(頭脳)」「指示(役割・振る舞いの定義)」「ツール(ファイル検索やコードインタープリターなどの能力)」です。ポータル上で作成し、プレイグラウンドでテストできます。"},
+{c:"genai",q:"エージェントに「アップロードしたドキュメントの内容に基づいて質問に回答する」能力を持たせたい。追加すべきツールはどれですか?",
+ch:["コードインタープリター","ファイル検索 (File Search)","画像生成ツール","音声合成ツール"],a:1,
+e:"ファイル検索ツールを追加すると、アップロードしたファイルをナレッジとして検索し、その内容に基づいて回答できます。コードインタープリターは計算やデータ分析のPythonコード実行用です。"},
+
+/* ===== テキストと音声 (Foundry) ===== */
+{c:"speech",q:"Pythonアプリで顧客レビューのセンチメント(肯定/否定)を分析したい。Azure AI Language(Foundry Tools)を使う場合、次のコードの空欄に入るメソッドはどれですか?",
+code:`from azure.ai.textanalytics import TextAnalyticsClient
+
+client = TextAnalyticsClient(endpoint=ep, credential=cred)
+result = client.______(documents=["この製品は最高です!"])`,
+ch:["analyze_sentiment","synthesize_speech","detect_objects","generate_image"],a:0,
+e:"TextAnalyticsClientのanalyze_sentimentメソッドで、文書ごとにpositive/negative/neutralの判定と信頼度スコアを取得できます。"},
+{c:"speech",q:"多言語の問い合わせメールを処理するアプリで、まずテキストが何語で書かれているかを判定したい。Azure AI Languageで使用する機能はどれですか?",
+ch:["キーフレーズ抽出","言語検出 (Language Detection)","要約","エンティティ検出"],a:1,
+e:"言語検出は、入力テキストの言語(ja、enなど)と信頼度スコアを返します。検出した言語に応じて後続の処理(翻訳など)を分岐するのが典型的なパターンです。"},
+{c:"speech",q:"ユーザーがマイクに話しかけた音声を、テキストに変換せずそのままモデルに入力して応答を得られるのは、どのタイプのモデルをデプロイした場合ですか?",
+ch:["エンベディングモデル","テキスト専用の言語モデル","音声入力対応のマルチモーダルモデル(例: Phi-4-multimodal)","画像生成モデル"],a:2,
+e:"音声対応のマルチモーダルモデルは、オーディオデータを直接プロンプトとして受け取り応答できます。テキスト専用モデルの場合は、先に音声認識(STT)でテキスト化する必要があります。"},
+{c:"speech",q:"Azure Speech(Foundry Tools)を使った次のPythonコードが行う処理はどれですか?",
+code:`import azure.cognitiveservices.speech as speech_sdk
+
+speech_config = speech_sdk.SpeechConfig(key, region)
+audio_config = speech_sdk.AudioConfig(use_default_microphone=True)
+recognizer = speech_sdk.SpeechRecognizer(speech_config, audio_config)
+result = recognizer.recognize_once_async().get()
+print(result.text)`,
+ch:["テキストを音声に変換して再生する","マイクからの音声を認識してテキストに変換する","音声を別の言語に翻訳する","話者が誰かを識別する"],a:1,
+e:"SpeechRecognizerとマイクのAudioConfigを使い、recognize_once_async()で音声を1回分認識してテキスト(result.text)を取得しています。音声合成の場合はSpeechSynthesizerを使います。"},
+{c:"speech",q:"Azure Speechの音声合成(TTS)で、出力される声の種類(話者)を変更するには何を設定しますか?",
+ch:["speech_config.speech_synthesis_voice_name","temperatureパラメーター","AudioConfigのマイク設定","認識言語(speech_recognition_language)"],a:0,
+e:"SpeechConfigのspeech_synthesis_voice_nameに「ja-JP-NanamiNeural」などのニューラル音声名を設定することで、言語や話者を変更できます。"},
+{c:"speech",q:"Foundryでテキスト分析や音声などのAzure AIサービスをプロジェクトから利用できるようにする「Foundry Tools」の説明として正しいものはどれですか?",
+ch:["Visual Studio Codeの拡張機能の名称","Azure AI Language・Speech・Visionなど、Foundryから利用できるAzure AIサービス群","Pythonのテスト用フレームワーク","オンプレミス専用のツールキット"],a:1,
+e:"Foundry Toolsは、Azure AI Language(テキスト分析)、Azure Speech、Azure Vision、Content UnderstandingなどのAzure AIサービスをFoundryプロジェクトから利用するための仕組みです。"},
+
+/* ===== ビジョンと画像生成 (Foundry) ===== */
+{c:"vision",q:"デプロイ済みのマルチモーダルモデル(GPT-4oなど)に画像について質問する場合、ユーザーメッセージのcontentに含めるものとして正しい組み合わせはどれですか?",
+ch:["テキストのみ(画像はファイル名を書けばよい)","テキストパートと画像パート(image_url または画像データ)","音声データのみ","システムプロンプトに画像を埋め込む"],a:1,
+e:"マルチモーダルモデルへの視覚的プロンプトでは、ユーザーメッセージのcontentに「textパート(質問)」と「image_urlパート(画像URLまたはBase64データ)」を配列で含めます。"},
+{c:"vision",q:"「夕焼けの海辺を歩くロボットの水彩画」というテキストから新しい画像を生成したい。Foundryでデプロイして使用するモデルとして適切なものはどれですか?",
+ch:["text-embedding-3-large","DALL-E 3 / GPT-image-1 などの画像生成モデル","Whisper(音声認識モデル)","Phi-4-mini(テキスト専用SLM)"],a:1,
+e:"テキストプロンプトから画像を生成するにはDALL-E 3やGPT-image-1などの画像生成モデルを使います。エンベディングや音声認識、テキスト専用モデルでは画像は生成できません。"},
+{c:"vision",q:"Azure AI Vision(Foundry Tools)の画像分析でできることに含まれないものはどれですか?",
+ch:["画像のキャプション(説明文)の自動生成","画像内の物体検出とタグ付け","画像内のテキスト読み取り(OCR)","テキストプロンプトからの新しい画像の生成"],a:3,
+e:"Azure AI Visionは既存画像の「分析」(キャプション、タグ、物体検出、人物検出、OCR)を行うサービスです。新しい画像の「生成」はDALL-Eなどの生成モデルの役割です。"},
+{c:"vision",q:"次のPythonコードの空欄に入る、画像の説明文(キャプション)を取得するための視覚機能はどれですか?",
+code:`from azure.ai.vision.imageanalysis import ImageAnalysisClient
+from azure.ai.vision.imageanalysis.models import VisualFeatures
+
+client = ImageAnalysisClient(endpoint=ep, credential=cred)
+result = client.analyze(
+    image_data=image_data,
+    visual_features=[VisualFeatures.______]
+)`,
+ch:["CAPTION","READ","OBJECTS","TAGS"],a:0,
+e:"VisualFeatures.CAPTIONで画像全体の自然言語による説明文を取得します。READはOCR(テキスト読み取り)、OBJECTSは物体検出、TAGSはタグ付けです。"},
+{c:"vision",q:"画像生成モデルで意図した画像を得るためのプロンプトの工夫として最も効果的なものはどれですか?",
+ch:["「いい感じの絵」のように短く曖昧に書く","被写体・スタイル・構図・色調などを具体的に記述する","プロンプトを空にしてモデルに任せる","モデルのtemperatureを0にする"],a:1,
+e:"画像生成では、被写体・画風(水彩画、写真風など)・構図・雰囲気を具体的に記述するほど意図に近い画像が得られます。"},
+{c:"vision",q:"店舗の駐車場カメラの画像から「車が何台、どの位置に写っているか」を取得する軽量アプリを作りたい。最も適切なアプローチはどれですか?",
+ch:["Azure AI Visionの物体検出機能で画像を分析する","DALL-E 3で駐車場の画像を生成する","Azure Speechで画像を読み上げる","text-embeddingモデルで画像をベクトル化する"],a:0,
+e:"画像内の特定の物体(車)の数と位置(境界ボックス)を得るには、Azure AI Visionの物体検出が適切です。"},
+
+/* ===== 情報抽出 (Content Understanding) ===== */
+{c:"extract",q:"請求書や契約書などのドキュメント・フォーム、画像、音声、ビデオから構造化された情報を抽出するための、Foundry Toolsのサービスはどれですか?",
+ch:["Azure Content Understanding","Azure Bot Service","Azure Kubernetes Service","Azure DevOps"],a:0,
+e:"Azure Content Understandingは、ドキュメント・画像・音声・ビデオといったマルチモーダルなコンテンツから情報を抽出するFoundry Toolsのサービスです。AI-901の情報抽出分野の中心となるサービスです。"},
+{c:"extract",q:"Content Understandingで、特定の種類のコンテンツ(例: 請求書)からどのフィールド(例: 請求金額、支払期日)を抽出するかを定義するコンポーネントを何と呼びますか?",
+ch:["パイプライン","アナライザー (Analyzer)","コンテナー","エンドポイントフィルター"],a:1,
+e:"Content Understandingでは「アナライザー」を作成し、抽出したいフィールドのスキーマを定義します。事前構築済みテンプレートをベースにカスタマイズすることもできます。"},
+{c:"extract",q:"紙の発注書をスキャンしたPDFが毎日大量に届きます。「取引先名」「合計金額」「納期」を自動抽出してデータベースに登録したい。適切なアプローチはどれですか?",
+ch:["DALL-E 3でPDFを画像に変換する","Content Understandingで発注書用のアナライザーを定義し、フィールドを抽出する","Azure Speechで読み上げて録音する","temperatureを上げて言語モデルに丸投げする"],a:1,
+e:"定型ドキュメントからの構造化フィールド抽出はContent Understandingの典型的なユースケースです。抽出スキーマ(フィールド)を定義したアナライザーで処理します。"},
+{c:"extract",q:"Content Understandingが画像から情報を抽出するシナリオの例として最も適切なものはどれですか?",
+ch:["プレゼン資料のスライド画像から、グラフが示す内容や記載項目を構造化データとして抽出する","新しい風景画像を生成する","画像の解像度を上げる","画像をモノクロに変換する"],a:0,
+e:"Content Understandingは画像に対しても、定義したスキーマに沿った情報(チャートの内容、看板の文字、フォーム項目など)を抽出できます。画像の生成・加工は対象外です。"},
+{c:"extract",q:"コールセンターの通話録音(音声ファイル)から、会話の文字起こしに加えて「問い合わせ種別」「顧客の感情」「対応結果」などの項目を抽出したい。適切なサービスはどれですか?",
+ch:["Azure AI Visionの物体検出","Content Understanding(音声からの情報抽出)","DALL-E 3","text-embeddingモデル"],a:1,
+e:"Content Understandingは音声コンテンツに対して、文字起こしとあわせて定義したフィールド(要約、感情、カテゴリなど)の抽出ができます。ビデオについても同様にシーンや内容の抽出が可能です。"},
+{c:"extract",q:"会議のビデオ録画から「議題ごとの要約」「発言者」「決定事項」を自動抽出するソリューションを構築する場合、Content Understandingの何を利用しますか?",
+ch:["ビデオコンテンツ用のアナライザーを定義して分析する","ビデオを1フレームずつDALL-Eに送信する","ビデオファイルをそのままBLOBストレージに置くだけでよい","Azure Speechの音声合成機能"],a:0,
+e:"Content Understandingはビデオもサポートしており、アナライザーで定義したスキーマに沿って、文字起こし・要約・話者・キーポイントなどを抽出できます。"},
+{c:"extract",q:"Content Understandingの機能を組み込んだ軽量クライアントアプリを開発する場合の一般的な流れとして正しいものはどれですか?",
+ch:["アナライザーを作成 → アプリからエンドポイントにコンテンツを送信して分析 → 抽出結果(JSON)を利用する","モデルを自前でゼロからトレーニングする → GPUクラスタを構築する","コンテンツを手動で全部読み、Excelに転記する","Azure DevOpsでパイプラインを作るだけで自動的に抽出される"],a:0,
+e:"Foundryポータル等でアナライザーを作成し、アプリからREST API/SDKでコンテンツを送信して分析結果(構造化されたJSON)を受け取るのが基本的な開発フローです。"},
+];
+
+/* ---------- 状態 ---------- */
+let mode="practice", pool=[], idx=0, selected=-1, answered=false;
+let answers=[], timerId=null, remain=0;
+
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+function showCats(){
+  const box=$("catpick");
+  box.classList.toggle("hidden");
+  if(box.innerHTML) return;
+  for(const k in CATS){
+    const n=QUESTIONS.filter(q=>q.c===k).length;
+    const b=document.createElement("button");
+    b.innerHTML=`<div class="t">${CATS[k]}</div><div class="d">${n}問</div>`;
+    b.onclick=()=>startPractice(k);
+    box.appendChild(b);
+  }
+}
+function startExam(){
+  mode="exam";
+  pool=shuffle(QUESTIONS).slice(0,40);
+  remain=45*60;
+  beginQuiz();
+  $("timer").classList.remove("hidden");
+  tick();
+  timerId=setInterval(tick,1000);
+}
+function startPractice(cat){
+  mode="practice";
+  pool=shuffle(cat==="all"?QUESTIONS:QUESTIONS.filter(q=>q.c===cat));
+  beginQuiz();
+}
+function beginQuiz(){
+  idx=0; answers=[];
+  $("home").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("quiz").classList.remove("hidden");
+  $("timer").classList.add("hidden");
+  renderQ();
+}
+function tick(){
+  remain--;
+  const t=$("timer");
+  const m=Math.floor(remain/60), s=remain%60;
+  t.textContent=`⏱ ${m}:${String(s).padStart(2,"0")}`;
+  t.classList.toggle("low",remain<300);
+  if(remain<=0){clearInterval(timerId); finish();}
+}
+function renderQ(){
+  const q=pool[idx];
+  selected=-1; answered=false;
+  $("qnum").textContent=`問題 ${idx+1} / ${pool.length}`;
+  $("qcat").textContent=CATS[q.c];
+  $("prog").style.width=(idx/pool.length*100)+"%";
+  $("qtext").textContent=q.q;
+  if(q.code){$("qcode").textContent=q.code;$("qcode").classList.remove("hidden");}
+  else $("qcode").classList.add("hidden");
+  const box=$("choices"); box.innerHTML="";
+  q.ch.forEach((c,i)=>{
+    const b=document.createElement("button");
+    b.className="choice";
+    b.innerHTML=`<span class="mark">${"ABCD"[i]}.</span><span>${c}</span>`;
+    b.onclick=()=>selectChoice(i,b);
+    box.appendChild(b);
+  });
+  $("exp").className="exp";
+  $("exp").innerHTML="";
+  if(mode==="practice"){
+    $("checkBtn").classList.remove("hidden");
+    $("checkBtn").disabled=true;
+    $("nextBtn").disabled=true;
+  }else{
+    $("checkBtn").classList.add("hidden");
+    $("nextBtn").disabled=true;
+  }
+  $("nextBtn").textContent=(idx===pool.length-1)?"結果を見る":"次へ ▶";
+}
+function selectChoice(i,btn){
+  if(answered) return;
+  selected=i;
+  document.querySelectorAll(".choice").forEach(c=>c.classList.remove("sel"));
+  btn.classList.add("sel");
+  if(mode==="practice") $("checkBtn").disabled=false;
+  else $("nextBtn").disabled=false;
+}
+function checkAnswer(){
+  if(selected<0||answered) return;
+  answered=true;
+  const q=pool[idx], ok=selected===q.a;
+  answers.push({q,sel:selected,ok});
+  const cs=document.querySelectorAll(".choice");
+  cs[q.a].classList.add("ok");
+  if(!ok) cs[selected].classList.add("ng");
+  const e=$("exp");
+  e.className="exp "+(ok?"ok":"ng");
+  e.innerHTML=`<b>${ok?"⭕ 正解!":"❌ 不正解(正解: "+"ABCD"[q.a]+")"}</b>${q.e}`;
+  $("checkBtn").disabled=true;
+  $("nextBtn").disabled=false;
+}
+function nextQ(){
+  if(mode==="exam"){
+    answers.push({q:pool[idx],sel:selected,ok:selected===pool[idx].a});
+  }
+  if(idx===pool.length-1){finish();return;}
+  idx++; renderQ();
+}
+function finish(){
+  if(timerId){clearInterval(timerId); timerId=null;}
+  $("quiz").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  const total=answers.length, correct=answers.filter(a=>a.ok).length;
+  const pct=total?Math.round(correct/total*100):0;
+  const pass=pct>=70;
+  $("scorePct").textContent=pct+"%";
+  $("scorePct").className="big "+(pass?"pass":"fail");
+  $("scoreMsg").textContent=pass?"🎉 合格ライン到達!":"あと少し!70%を目指そう";
+  $("scoreDetail").textContent=`${correct} / ${total} 問正解(換算スコア目安: 約${Math.round(pct*10)} / 1000)`;
+  // 分野別
+  const cs=$("catScores"); cs.innerHTML="<b>分野別成績</b>";
+  for(const k in CATS){
+    const arr=answers.filter(a=>a.q.c===k);
+    if(!arr.length) continue;
+    const c=arr.filter(a=>a.ok).length;
+    const d=document.createElement("div");
+    d.innerHTML=`<span>${CATS[k]}</span><span>${c} / ${arr.length}(${Math.round(c/arr.length*100)}%)</span>`;
+    cs.appendChild(d);
+  }
+  // レビュー
+  const rv=$("review"); rv.innerHTML=""; rv.classList.add("hidden");
+  const wrong=answers.filter(a=>!a.ok);
+  $("reviewBtn").style.display=wrong.length?"":"none";
+  wrong.forEach(a=>{
+    const d=document.createElement("div");
+    d.className="revq";
+    d.innerHTML=`<div class="qq">${a.q.q}</div>
+      <div class="wa">あなたの解答: ${a.sel>=0?"ABCD"[a.sel]+". "+a.q.ch[a.sel]:"(未回答)"}</div>
+      <div class="ra">正解: ${"ABCD"[a.q.a]}. ${a.q.ch[a.q.a]}</div>
+      <div class="ee">${a.q.e}</div>`;
+    rv.appendChild(d);
+  });
+}
+function toggleReview(){$("review").classList.toggle("hidden");}
+function quitQuiz(){
+  if(timerId){clearInterval(timerId); timerId=null;}
+  if(answers.length && confirm("ここまでの結果を表示しますか?(キャンセルでホームへ)")){finish();return;}
+  goHome();
+}
+function goHome(){
+  $("quiz").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("home").classList.remove("hidden");
+}
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}
+</script>
+</body>
+</html>

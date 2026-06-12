@@ -1,0 +1,13 @@
+{
+  "name": "AI-901 練習問題アプリ",
+  "short_name": "AI-901問題集",
+  "description": "Microsoft Azure AI Fundamentals (AI-901) 練習問題アプリ(非公式)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#0067b8",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
